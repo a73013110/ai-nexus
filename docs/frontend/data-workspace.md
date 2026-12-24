@@ -19,8 +19,9 @@
 ## 查詢
 
 - 條件用 `QueryBar`＋`queryState()`：欄位改的是草稿，按「查詢」或 Enter 才套用。已套用、不等於預設值的條件寫入 URL（重新整理、分享連結以它為準）並成為可移除 chip（欄位標 `nxQueryField` 時依欄位順序）。分類 `ViewSwitch` 與移除 chip 立即套用（`commit`），不帶走其他未套用的草稿。
-- 每個條件在 `fields` 宣告一次（預設值、URL 參數、chip），常見的用 [`queryField`](../../frontend/src/app/shared/ui/query-fields.ts)。
-- 連動條件（單位→人員）：上層放前面，以 `dependents` 宣告；上層換值清下層，清回預設保留。下層選項依草稿的上層值向後端重讀。
+- 條件在 `fields` 各宣告一次，常用 [`queryField`](../../frontend/src/app/shared/ui/query-fields.ts)。
+- 預設帶入登入者用 `queryField.reference` 的 `initial`（主要單位在 `/me` 的 `primaryUnitId`），只帶給看得到選單的人；一律寫進 URL，不限寫 `all`。
+- 連動條件（單位→人員）：上層放前面，以 `dependents` 宣告；上層換值時下層改為不限，上層不限時保留。下層選項依草稿的上層值重讀。
 - 分類 `ViewSwitch` 只篩同一份資料時放 `QueryBar` 的 `[query-lead]`；切換成另一份資料（例：價格表的「目前價格／價格歷史」）時，segment `ViewSwitch` 放在 `.page-toolbar`，該頁的一句說明以 `.form-note` 放同一列，放不下自動換列。間距由容器提供，頁面不替 `ViewSwitch` 或說明補 margin。
 - `.page-toolbar` 只分左右兩端：左邊搜尋或說明，右邊的多顆動作包進 `.page-actions`；手機上動作鈕只留圖示。
 - 欄位篩選只在查出的資料裡縮小範圍；同頁有 `QueryBar` 時傳 `[table]`，chip 併成一列。換頁、排序、欄位篩選與每頁筆數不寫進 URL；預設區間在套用當下換算成起訖。匯出亦同，但預設區間在按下匯出時重算。

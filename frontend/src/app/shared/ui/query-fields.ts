@@ -15,6 +15,9 @@ export interface QueryFieldOption<V extends string> {
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** 預設已帶入對象時，「不限」在網址上的寫法；沒寫參數代表沿用預設。 */
+const ANY = 'all';
 const trimmed = (params: ParamMap, name: string) => (params.get(name) ?? '').trim();
 
 /**
@@ -47,6 +50,26 @@ export const queryField = {
       },
       write: (value) => ({ [param]: clean(value) }),
       chip: (value) => (options.chip && clean(value) ? `${options.chip}：${clean(value)}` : ''),
+    };
+  },
+
+  /**
+   * 以 ID 指定的對象（單位、人員），空字串是不限；連結的值不是 GUID 時忽略。chip 寫 `chip：名稱`，名稱由 `label` 對應。
+   * `initial` 帶入預設對象（例：登入者），只在看得到選單的人身上回傳 ID，其他人回傳空字串。
+   */
+  reference(
+    param: string,
+    options: { chip: string; label: (id: string) => string; initial?: () => string },
+  ): QueryFieldSpec<string> {
+    return {
+      initial: options.initial ?? (() => ''),
+      any: '',
+      read: (params) => {
+        const value = trimmed(params, param).toLowerCase();
+        return value === ANY ? '' : GUID.test(value) ? value : undefined;
+      },
+      write: (id) => ({ [param]: id || ANY }),
+      chip: (id) => (id ? `${options.chip}：${options.label(id)}` : ''),
     };
   },
 

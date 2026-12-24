@@ -18,12 +18,17 @@ export interface QueryChip<T> {
 
 /**
  * 一個查詢條件：預設值、URL 參數與 chip 在同一處宣告。`write` 與 `chip` 只在值不等於預設值時呼叫，
- * 所以預設值不寫進網址、也不成為 chip；常見的欄位用 `query-fields.ts` 的 `queryField` 建立。
+ * 所以預設值不寫進網址（有 `any` 時例外）、也不成為 chip；常見的欄位用 `query-fields.ts` 的 `queryField` 建立。
  * 第二個參數是整組條件，給要看其他欄位才寫得出來的欄位用（例：日誌的 GUID 比對欄位）。
  */
 export interface QueryFieldSpec<V, T = unknown> {
   /** 全新的值；重設時會再呼叫一次，「本月」這類相對值才會從重設當下起算。 */
   initial: () => V;
+  /**
+   * 「不限」的值（所有單位、所有人），預設值已經縮小範圍（例：帶入登入者）時才寫；省略表示預設值就是不限。
+   * 連動依它判斷範圍變大、也用它清掉下層。這種預設值因人而異，套用後一律寫進網址，別人打開連結才是同一組條件。
+   */
+  any?: V;
   /** 從連結讀；缺少或格式不對時回傳 `undefined`，沿用預設值。不寫表示這個條件不放進網址。 */
   read?: (params: ParamMap) => V | undefined;
   /** 寫進網址的參數；值為空字串或 `undefined` 的參數不寫。 */
@@ -39,13 +44,17 @@ export interface QueryStateOptions<T> {
   /** 無法查詢的原因；可以查詢時回傳空字串。 */
   validate?: (value: T) => string;
   /**
-   * 連動的條件：上層改成另一個值時，下層回到預設值（`{ unitId: ['person'] }`：換單位就清掉選的人，人員選項另依單位重讀）。
-   * 上層清回預設值只是範圍變大，原本選的下層照樣成立，保留。同一次一起指定的下層（連結、`commit`）不清。
+   * 連動的條件：上層改成另一個值時，下層改為不限（`{ unitId: ['person'] }`：換單位就清掉選的人，人員選項另依單位重讀）。
+   * 上層改為不限只是範圍變大，原本選的下層照樣成立，保留。同一次一起指定的下層（連結、`commit`）不清。
    */
   dependents?: { readonly [K in keyof T]?: readonly (keyof T)[] };
 }
 
 const keysOf = <T>(options: QueryStateOptions<T>) => Object.keys(options.fields) as (keyof T)[];
+
+/** 條件的「不限」值；沒有另外宣告時就是預設值。 */
+const anyOf = <V, T>(field: QueryFieldSpec<V, T>): V =>
+  field.any === undefined ? field.initial() : field.any;
 
 /** 全部條件的預設值。 */
 export function queryDefaults<T>(options: QueryStateOptions<T>): T {
@@ -64,12 +73,12 @@ export function readQuery<T>(options: QueryStateOptions<T>, params: ParamMap): T
   return value;
 }
 
-/** 已套用條件轉成 URL 參數；等於預設值的條件不寫。 */
+/** 已套用條件轉成 URL 參數；等於預設值的條件不寫，因人而異的預設值（見 `any`）例外。 */
 export function writeQuery<T>(options: QueryStateOptions<T>, value: T): Params {
   const defaults = queryDefaults(options);
   const params: Params = {};
   for (const key of keysOf(options))
-    if (!same(value[key], defaults[key]))
+    if (!same(value[key], defaults[key]) || !same(defaults[key], anyOf(options.fields[key])))
       for (const [name, item] of Object.entries(
         options.fields[key].write?.(value[key], value) ?? {},
       ))
@@ -190,11 +199,11 @@ export class QueryState<T extends object> {
     const next = { ...base, ...values };
     const dependents = this.options.dependents;
     if (!dependents) return next;
-    const defaults = this.defaults();
+    const any = <K extends keyof T>(key: K) => anyOf(this.options.fields[key]);
     for (const key of Object.keys(values) as (keyof T)[]) {
-      if (same(base[key], next[key]) || same(next[key], defaults[key])) continue;
+      if (same(base[key], next[key]) || same(next[key], any(key))) continue;
       for (const dependent of dependents[key] ?? [])
-        if (!Object.hasOwn(values, dependent)) next[dependent] = defaults[dependent];
+        if (!Object.hasOwn(values, dependent)) next[dependent] = any(dependent);
     }
     return next;
   }

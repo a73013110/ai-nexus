@@ -280,7 +280,11 @@ export function attendanceRecordsTour(options: {
       purposeStep(
         RECORDS,
         '每天的出勤判定',
-        '依刷卡、假日行事曆與假單，逐日判定。\n只列出期間內持有卡的人。\n看得到誰，依你的資料範圍而定。',
+        `依刷卡、假日行事曆與假單，逐日判定。\n只列出期間內持有卡的人。\n看得到誰，依你的資料範圍而定。${
+          options.people
+            ? `\n一開始只列出你自己。要看別人，請改選${options.units ? '單位與人員' : '人員'}。`
+            : ''
+        }`,
       ),
       {
         target: `${RECORDS} .records-rules`,

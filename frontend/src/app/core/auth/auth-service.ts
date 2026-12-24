@@ -51,6 +51,21 @@ export class AuthService {
       this.pending = null;
     }
   }
+  /**
+   * 工作區開著時重問目前狀態（期限到了、切回分頁）。登入已失效時不套用「未登入」：那會先收掉鎖定畫面、放行暫存的請求，
+   * 所以直接換到登入頁並回傳 `null`。等待期間已有更新的狀態（剛解鎖）時，丟掉這次較舊的回應。
+   */
+  async refresh(): Promise<AuthSessionDto | null> {
+    const known = this.session();
+    const session = await this.api.authSession();
+    if (this.session() !== known) return this.session();
+    if (known?.authenticated && !session.authenticated) {
+      this.expired();
+      return null;
+    }
+    this.adopt(session);
+    return session;
+  }
   /** 套用伺服器回傳的目前狀態；帳號或測試身分變了才開始新的登入世代。 */
   adopt(session: AuthSessionDto) {
     const previous = this.session();
@@ -104,6 +119,14 @@ export class AuthService {
     await this.router.navigate(['/login']);
     this.morph.discard();
     this.announce();
+  }
+  /** cookie 已失效：整頁換到登入頁，留在記憶體裡的畫面與資料一起清掉；登入後回到原本的網址。 */
+  expired() {
+    const login = this.router.createUrlTree(['/login'], {
+      // 取網址列而不是 `router.url`：鎖定中重新整理時，第一次導覽還停在閘門。
+      queryParams: { returnUrl: window.location.pathname + window.location.search },
+    });
+    window.location.assign(this.router.serializeUrl(login));
   }
   /** 從鎖定畫面離開：整頁換到登入頁，前一位使用者留在記憶體裡的畫面與資料一起清掉。 */
   async abandon() {

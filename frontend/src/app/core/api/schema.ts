@@ -7268,6 +7268,8 @@ export interface components {
             id: string;
             account: string;
             displayName: string;
+            /** Format: uuid */
+            primaryUnitId: null | string;
             preferences: components["schemas"]["PreferencesDto"];
             csrfToken: string;
             /** Format: uuid */
@@ -8488,6 +8490,8 @@ export interface components {
             reauthenticationHours: number;
             /** Format: int32 */
             secondsUntilReauthentication: number;
+            /** Format: int32 */
+            secondsUntilExpiry: number;
         };
         SharedContentDto: {
             share: components["schemas"]["ShareDto"];

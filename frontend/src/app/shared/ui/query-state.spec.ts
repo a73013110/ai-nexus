@@ -90,6 +90,34 @@ describe('QueryState', () => {
     expect(state.applied()).toEqual({ unit: 'it', person: 'amy', text: 'x' });
   });
 
+  it('treats a personal default as a narrowed condition, not as everything', () => {
+    const [mine, other] = ['1', '2'].map((n) => `${n.repeat(8)}-0000-4000-8000-000000000000`);
+    const subject = (param: string) =>
+      queryField.reference(param, { chip: param, label: (id) => id, initial: () => mine });
+    const personal: QueryStateOptions<{ unit: string; person: string }> = {
+      fields: { unit: subject('unit'), person: subject('person') },
+      dependents: { unit: ['person'] },
+    };
+    const state = new QueryState(personal);
+    expect(state.applied()).toEqual({ unit: mine, person: mine });
+    // 換單位是改看那個單位的所有人；改為不限只是範圍變大，選的人保留。
+    state.set('unit', other);
+    expect(state.draft()).toEqual({ unit: other, person: '' });
+    state.reset();
+    state.set('unit', '');
+    expect(state.draft()).toEqual({ unit: '', person: mine });
+    // 預設值因人而異，一律寫進網址；不限寫 all，才不會被讀成預設值。
+    expect(writeQuery(personal, { unit: mine, person: '' })).toEqual({ unit: mine, person: 'all' });
+    expect(readQuery(personal, convertToParamMap({ unit: 'all', person: other }))).toEqual({
+      unit: '',
+      person: other,
+    });
+    expect(readQuery(personal, convertToParamMap({ person: 'oops' })).person).toBe(mine);
+    expect(queryChips(personal, { unit: '', person: other }).map((chip) => chip.label)).toEqual([
+      `person：${other}`,
+    ]);
+  });
+
   it('commits and removes one condition while other edits stay pending', () => {
     const state = new QueryState(options);
     state.set('text', 'timeout');

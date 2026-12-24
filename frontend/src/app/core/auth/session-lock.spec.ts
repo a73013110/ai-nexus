@@ -11,6 +11,7 @@ const session = (
   secondsUntilLock = 1800,
   idleLockMinutes = 30,
   secondsUntilReauthentication = 28_800,
+  secondsUntilExpiry = 43_200,
 ) =>
   ({
     authenticated: true,
@@ -23,6 +24,7 @@ const session = (
       idleLockMinutes,
       reauthenticationHours: 8,
       secondsUntilReauthentication,
+      secondsUntilExpiry,
     },
   }) as unknown as AuthSessionDto;
 const json = (value: unknown) =>
@@ -174,6 +176,54 @@ describe('session lock', () => {
     expect(calls('/auth/lock')).toBe(1);
     expect(lock.reason()).toBe('manual');
     expect(lock.countdown()).toBeNull();
+  });
+
+  it('leaves for the login page when the cookie expires behind the lock', async () => {
+    const lock = TestBed.inject(SessionLock);
+    const auth = TestBed.inject(AuthService);
+    const expired = vi.spyOn(auth, 'expired').mockImplementation(() => undefined);
+    auth.adopt(session('idle', 0, 30, 0, 600));
+    await settle();
+    fetch.mockClear();
+    await vi.advanceTimersByTimeAsync(599_000);
+    expect(calls('/auth/session')).toBe(0);
+    current = { authenticated: false, csrfToken: 'anonymous' } as unknown as AuthSessionDto;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(expired).toHaveBeenCalledOnce();
+    // 換頁前鎖定畫面與閘門都維持原樣，不露出後面的內容、也不送出暫存的請求。
+    expect(lock.reason()).toBe('idle');
+    expect(TestBed.inject(ApiClient).locked()).toBe(true);
+  });
+
+  it('checks a locked session again when the user returns to the window', async () => {
+    const auth = TestBed.inject(AuthService);
+    const expired = vi.spyOn(auth, 'expired').mockImplementation(() => undefined);
+    current = session('idle', 0);
+    auth.adopt(current);
+    await settle();
+    fetch.mockClear();
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+    expect(calls('/auth/session')).toBe(1);
+    expect(expired).not.toHaveBeenCalled();
+    // 期限還沒到就失效（在別處改了密碼、帳號停用）也一樣。
+    current = { authenticated: false, csrfToken: 'anonymous' } as unknown as AuthSessionDto;
+    window.dispatchEvent(new Event('focus'));
+    await settle();
+    expect(expired).toHaveBeenCalledOnce();
+  });
+
+  it('ignores a check that was still on its way when the password unlocked the session', async () => {
+    const lock = TestBed.inject(SessionLock);
+    TestBed.inject(AuthService).adopt(session('idle', 0));
+    await settle();
+    let answer = (_: Response) => {};
+    fetch.mockImplementationOnce(() => new Promise<Response>((resolve) => (answer = resolve)));
+    window.dispatchEvent(new Event('focus'));
+    lock.finish(session(null));
+    answer(json(session('idle', 0)));
+    await settle();
+    expect(lock.reason()).toBeNull();
   });
 
   it('hides the countdown and manual lock for a test identity', async () => {

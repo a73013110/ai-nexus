@@ -20030,6 +20030,7 @@
           "id",
           "account",
           "displayName",
+          "primaryUnitId",
           "preferences",
           "csrfToken",
           "activeRunId",
@@ -20046,6 +20047,13 @@
           },
           "displayName": {
             "type": "string"
+          },
+          "primaryUnitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           },
           "preferences": {
             "$ref": "#/components/schemas/PreferencesDto"
@@ -24679,7 +24687,8 @@
           "secondsUntilLock",
           "idleLockMinutes",
           "reauthenticationHours",
-          "secondsUntilReauthentication"
+          "secondsUntilReauthentication",
+          "secondsUntilExpiry"
         ],
         "type": "object",
         "properties": {
@@ -24702,6 +24711,10 @@
             "format": "int32"
           },
           "secondsUntilReauthentication": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "secondsUntilExpiry": {
             "type": "integer",
             "format": "int32"
           }

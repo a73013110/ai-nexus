@@ -12,7 +12,11 @@ import {
 
 // 2026-10-31 20:00 台北＝當天 UTC 12:00；瀏覽器在別的時區也以台北日期換算。
 const NOW = Date.parse('2026-10-31T12:00:00Z');
-const options = recordsQueryOptions({ person: () => '王小明', unit: () => undefined });
+const subjects = (person: string | undefined, me = '', unit = '') => ({
+  person: { initial: () => me, name: () => person },
+  unit: { initial: () => unit, name: () => undefined },
+});
+const options = recordsQueryOptions(subjects('王小明'));
 const empty = () => queryDefaults(options);
 const preset = (value: string) => ({ preset: value, from: '', to: '' });
 
@@ -99,11 +103,32 @@ describe('records query', () => {
     });
     expect(recordFilters(query, NOW)).toMatchObject({ userId: undefined, card: '3368' });
     // 人員選單還沒讀到時，chip 以卡號顯示。
-    const unnamed = recordsQueryOptions({ person: () => undefined, unit: () => undefined });
+    const unnamed = recordsQueryOptions(subjects(undefined));
     expect(queryChips(unnamed, query).map((chip) => chip.label)).toEqual([
       '區間：今年（' + recordsRangeLabel(preset('year')).split('（')[1],
       '人員：卡號 3368',
     ]);
+  });
+
+  it('starts from the signed-in person unless a link names someone or a unit', () => {
+    const me = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
+    const unit = '7d444840-9dc0-11d1-b245-5ffdce74fad2';
+    const other = '1b4e28ba-2fa1-11d2-883f-0016d3cca427';
+    const personal = recordsQueryOptions(subjects('王小明', me, unit));
+    const read = (params: Record<string, string>) => {
+      const query = readQuery(personal, convertToParamMap(params));
+      return { unitId: query.unitId, person: query.person };
+    };
+    expect(read({ range: 'year' })).toEqual({ unitId: unit, person: me });
+    // 只指定人或只指定單位時，另一個不限，不套上打開連結的人自己的預設值。
+    expect(read({ user: other })).toEqual({ unitId: '', person: other });
+    expect(read({ card: '3368' })).toEqual({ unitId: '', person: cardKey('3368') });
+    expect(read({ unit: other })).toEqual({ unitId: other, person: '' });
+    expect(read({ unit: 'all', user: 'all' })).toEqual({ unitId: '', person: '' });
+    expect(writeQuery(personal, { ...queryDefaults(personal), person: cardKey('3368') })).toEqual({
+      unit,
+      card: '3368',
+    });
   });
 
   it('ignores malformed link parameters', () => {

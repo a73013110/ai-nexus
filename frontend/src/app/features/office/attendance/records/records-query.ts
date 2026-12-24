@@ -41,7 +41,6 @@ export const RECORD_RANGES: TimeRangePreset[] = [
 ];
 const DEFAULT_RANGE = 'month';
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CARD = 'card:';
 
 /** 沒有帳號的資料依附在卡號：人員選單與條件裡的值是 `card:卡號`，與使用者 ID（GUID）不會撞在一起。 */
@@ -123,16 +122,34 @@ export function recordsRangeLabel(range: TimeRange, now = Date.now()) {
   return preset ? `${preset}（${span}）` : span;
 }
 
+/** 人員在選單與 chip 上的名稱；還不知道姓名時（選單未讀到、不在名單上）寫「指定的人員」，卡號則寫卡號。 */
+export const personLabel = (person: string, name?: string) =>
+  name ?? (cardOf(person) ? `卡號 ${cardOf(person)}` : '指定的人員');
+
+/** 頁面提供的對象：預設帶入誰（沒有這個選單的人回傳空字串，即不限），以及 ID 對應的名稱。 */
+interface RecordsSubject {
+  initial: () => string;
+  name: (id: string) => string | undefined;
+}
+
 /**
- * 人員與單位 chip 的名稱由頁面提供（人員選單、單位清單）；還不知道名稱時顯示「指定的人員」，卡號則顯示卡號。
+ * 單位與人員預設帶入登入者（由頁面決定）；連結只指定其中一個時，另一個視為不限，免得被打開的人自己的預設值擋掉。
  * 連結帶入的條件格式不對時沿用預設值，自訂區間超過上限時由 `validate` 擋下並說明。
  */
-export function recordsQueryOptions(names: {
-  person: (id: string) => string | undefined;
-  unit: (id: string) => string | undefined;
+export function recordsQueryOptions(subjects: {
+  person: RecordsSubject;
+  unit: RecordsSubject;
 }): QueryStateOptions<RecordsQuery> {
-  const id = (param: string) =>
-    queryField.text(param, { pattern: GUID, normalize: (value) => value.toLowerCase() });
+  const unit = queryField.reference('unit', {
+    chip: '單位',
+    initial: subjects.unit.initial,
+    label: (id) => subjects.unit.name(id) ?? '指定的單位（含下層）',
+  });
+  const user = queryField.reference('user', {
+    chip: '人員',
+    initial: subjects.person.initial,
+    label: (person) => personLabel(person, subjects.person.name(person)),
+  });
   return {
     fields: {
       range: queryField.range(RECORD_RANGES, {
@@ -141,21 +158,20 @@ export function recordsQueryOptions(names: {
         label: (range) => recordsRangeLabel(range),
       }),
       unitId: {
-        ...id('unit'),
-        chip: (unitId) => '單位：' + (names.unit(unitId) ?? '指定的單位（含下層）'),
+        ...unit,
+        read: (params) =>
+          unit.read!(params) ?? (params.has('user') || params.has('card') ? '' : undefined),
       },
       // 使用者寫 `user`、只有姓名的持有人寫 `card`，兩者擇一。
       person: {
-        initial: () => '',
+        ...user,
         read: (params) => {
-          const user = id('user').read!(params);
           const card = (params.get('card') ?? '').trim();
-          return user ?? (card && card.length <= CARD_MAX ? cardKey(card) : undefined);
+          if (card && card.length <= CARD_MAX) return cardKey(card);
+          return user.read!(params) ?? (params.has('unit') ? '' : undefined);
         },
-        write: (person) => (cardOf(person) ? { card: cardOf(person) } : { user: person }),
-        chip: (person) =>
-          '人員：' +
-          (names.person(person) ?? (cardOf(person) ? `卡號 ${cardOf(person)}` : '指定的人員')),
+        write: (person, query) =>
+          cardOf(person) ? { card: cardOf(person) } : user.write!(person, query),
       },
       includeDaysOff: queryField.flag('holidays', '含放假日'),
       // 查詢列前方的切換本身就看得到目前的值，不另做條件標籤。

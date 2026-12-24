@@ -33,12 +33,14 @@ public sealed class OrganizationDirectoryTests
         var directory = scope.ServiceProvider.GetRequiredService<OrganizationDirectory>();
 
         Assert.Equal([new UnitMembership(it, true, true)], await directory.MembershipsAsync(bob, default));
+        Assert.Equal(it, await directory.PrimaryUnitAsync(bob, default));
         Assert.Equal(new HashSet<Guid> { company, it, systems }, await directory.SubtreeAsync([company], default));
         Assert.Empty(await directory.SubtreeAsync([under, Guid.NewGuid()], default));
         Assert.Equal([bob], await directory.MemberIds([it]).ToListAsync());
 
         await db.Users.Where(x => x.Id == carol).ExecuteUpdateAsync(x => x.SetProperty(y => y.Enabled, false));
         Assert.Empty(await directory.MembershipsAsync(carol, default));
+        Assert.Null(await directory.PrimaryUnitAsync(carol, default));
         Assert.Empty(await directory.MemberIds([systems]).ToListAsync());
     }
 

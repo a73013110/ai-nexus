@@ -531,6 +531,8 @@ export class ApiFixture {
   /** 有值時 session 帶期限，前端到時間就來問；`locked` 模擬伺服器已鎖定。 */
   lockAfterSeconds: number | null = null;
   lockedBy = "idle";
+  /** cookie 失效前的秒數；失效由測試把 `authenticated` 設為 false 模擬（需要 `ldap`）。 */
+  expireAfterSeconds = 43200;
   locked = false;
   chatAccess = true;
   adminAccess = false;
@@ -653,7 +655,7 @@ export class ApiFixture {
         ],
         identity: this.identity,
         lifetime:
-          this.lockAfterSeconds === null
+          this.lockAfterSeconds === null || (this.ldap && !this.authenticated)
             ? null
             : {
                 lockedBy: this.locked ? this.lockedBy : null,
@@ -661,6 +663,7 @@ export class ApiFixture {
                 idleLockMinutes: 30,
                 reauthenticationHours: 8,
                 secondsUntilReauthentication: this.locked ? 0 : 28800,
+                secondsUntilExpiry: this.expireAfterSeconds,
               },
       });
     }
@@ -700,6 +703,7 @@ export class ApiFixture {
         id: this.userId,
         account: "TEST\\fixture",
         displayName: "測試使用者",
+        primaryUnitId: null,
         preferences: this.preferences,
         csrfToken: "browser-test-csrf",
         access: {

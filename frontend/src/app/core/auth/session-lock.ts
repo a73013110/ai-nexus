@@ -34,6 +34,7 @@ const clockText = (total: number) => {
 /**
  * 鎖定的前端狀態與倒數。是否鎖定一律以伺服器回傳的 `lifetime.lockedBy` 為準：倒數只負責顯示與「何時去問」，
  * 背景分頁的計時器被瀏覽器節流時頂多晚一點顯示，資料早就被伺服器擋下了。
+ * 鎖定中只剩 cookie 失效要等：失效後密碼解不開，所以到期或使用者回到分頁時先確認，已失效就換成登入頁，不讓人白輸入一次。
  */
 @Injectable({ providedIn: 'root' })
 export class SessionLock {
@@ -62,9 +63,11 @@ export class SessionLock {
     const value = this.remaining();
     return !!value && value.seconds <= value.warnFrom;
   });
-  /** 伺服器回報的最近期限與重新驗證期限（毫秒時間戳）。 */
+  /** 伺服器回報的最近期限與重新驗證期限（毫秒時間戳）；鎖定中為 `Infinity`。 */
   private lockAt = Infinity;
   private reauthenticateAt = Infinity;
+  /** cookie 失效的時間；鎖定中也照算。 */
+  private expireAt = Infinity;
   /** 回報有節流，本機的操作先算進倒數；回報一定晚於操作，伺服器的期限不會早於這個推算值。 */
   private lastInteraction = 0;
   private timer?: ReturnType<typeof setTimeout>;
@@ -97,11 +100,13 @@ export class SessionLock {
       this.channel.onmessage = (event: MessageEvent<LockMessage>) => this.received(event.data);
     for (const name of INTERACTIONS)
       document.addEventListener(name, this.interacted, { passive: true });
-    onVisibilityChange(this.visibility);
+    onVisibilityChange(this.returned);
+    window.addEventListener('focus', this.returned);
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.timer);
       clearTimeout(this.reportTimer);
       this.channel?.close();
+      window.removeEventListener('focus', this.returned);
       for (const name of INTERACTIONS) document.removeEventListener(name, this.interacted);
     });
   }
@@ -158,8 +163,11 @@ export class SessionLock {
     }, wait);
   };
 
-  private readonly visibility = () => {
-    if (document.visibilityState === 'visible') this.tick();
+  /** 切回分頁或視窗：鎖定中先問伺服器還解不解得開（也可能在別處被登出、停用），否則只對時。 */
+  private readonly returned = () => {
+    if (document.visibilityState !== 'visible') return;
+    if (this.reason()) void this.ask();
+    else this.tick();
   };
 
   private cancelReport() {
@@ -193,25 +201,32 @@ export class SessionLock {
     this.reauthenticateAt = unlocked
       ? Date.now() + lifetime.secondsUntilReauthentication * 1000
       : Infinity;
+    this.expireAt = lifetime ? Date.now() + lifetime.secondsUntilExpiry * 1000 : Infinity;
     if (!unlocked) this.lastInteraction = 0;
     this.tick();
   }
 
-  /** 唯一的計時器：對齊整秒更新倒數，到期就問伺服器。連不上時停在 0，等下一次操作或切回分頁。 */
+  /** 唯一的計時器：未鎖定時對齊整秒更新倒數，鎖定中等到 cookie 失效；到期就問伺服器。連不上時停在 0，等下一次操作或切回分頁。 */
   private readonly tick = () => {
     clearTimeout(this.timer);
     const lifetime = this.lifetime();
     if (!lifetime || lifetime.lockedBy) {
       this.remaining.set(null);
+      if (lifetime) this.wait(this.expireAt - Date.now());
       return;
     }
     const idleAt = Math.max(this.lockAt, this.lastInteraction + lifetime.idleLockMinutes * 60_000);
     const deadline = Math.min(idleAt, this.reauthenticateAt);
     const left = Math.max(0, deadline - Date.now());
     this.publish(lifetime, deadline, left);
-    if (left === 0) void this.ask();
-    else this.timer = setTimeout(this.tick, left % 1000 || 1000);
+    this.wait(left, left % 1000 || 1000);
   };
+
+  /** 期限已到就問伺服器，否則 `next` 毫秒後再看一次。 */
+  private wait(left: number, next = left) {
+    if (left <= 0) void this.ask();
+    else this.timer = setTimeout(this.tick, next);
+  }
 
   private publish(lifetime: SessionLifetimeDto, deadline: number, left: number) {
     if (!this.canLock()) {
@@ -227,15 +242,15 @@ export class SessionLock {
     this.remaining.set({ seconds: Math.ceil(left / 1000), by, warnFrom });
   }
 
-  /** 期限到了或其他分頁有變動：只問伺服器，不自行判定。 */
+  /** 期限到了或其他分頁有變動：只問伺服器，不自行判定。連不上時沿用目前的狀態；`null` 是登入已失效、正在換到登入頁。 */
   private ask() {
-    return this.auth.load().catch(() => null);
+    return this.auth.refresh().catch(() => this.auth.session());
   }
 
-  /** 某個請求被回 `session_locked`：確認後由 `reason` 接手；伺服器說沒鎖（別的分頁剛解鎖）就放行重送。 */
+  /** 某個請求被回 `session_locked`：確認後由 `reason` 接手；伺服器說沒鎖（別的分頁剛解鎖）就放行重送，登入已失效則留在閘門直到換頁。 */
   private async confirm() {
     const session = await this.ask();
-    if (!session?.lifetime?.lockedBy) this.transport.unlock();
+    if (session && !session.lifetime?.lockedBy) this.transport.unlock();
   }
 
   private received(message: LockMessage) {

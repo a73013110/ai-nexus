@@ -9,8 +9,9 @@ namespace AiNexus.Features.Admin.Identity.Sessions;
 /// <summary>
 /// session 的期限與鎖定狀態。<c>LockedBy</c> 為 <c>idle</c>、<c>reauthentication</c> 或 <c>manual</c>，未鎖定時為 null。
 /// <c>SecondsUntilLock</c> 是兩個期限中較近的一個；另外給 <c>SecondsUntilReauthentication</c>，前端才分得出操作能不能延長。
+/// <c>SecondsUntilExpiry</c> 是 cookie 失效前的秒數：到了鎖定畫面就解不開，前端據此主動換成登入頁。
 /// </summary>
-public sealed record SessionLifetimeDto(string? LockedBy, int SecondsUntilLock, int IdleLockMinutes, int ReauthenticationHours, int SecondsUntilReauthentication);
+public sealed record SessionLifetimeDto(string? LockedBy, int SecondsUntilLock, int IdleLockMinutes, int ReauthenticationHours, int SecondsUntilReauthentication, int SecondsUntilExpiry);
 
 /// <summary>
 /// session cookie 的唯一簽發入口，也是期限的唯一判定處。兩個時間點放在票證的 Items 而不是 claims：
@@ -82,7 +83,8 @@ public sealed class SessionTicket(IOptions<SessionLifetimeOptions> options, Time
         if (Of(http) is not { } ticket) return null;
         var (idle, reauthentication) = Deadlines(ticket);
         var now = clock.GetUtcNow();
-        return new(LockedBy(ticket), SecondsUntil(now, idle < reauthentication ? idle : reauthentication), options.Value.IdleLockMinutes, options.Value.ReauthenticationHours, SecondsUntil(now, reauthentication));
+        return new(LockedBy(ticket), SecondsUntil(now, idle < reauthentication ? idle : reauthentication), options.Value.IdleLockMinutes, options.Value.ReauthenticationHours, SecondsUntil(now, reauthentication),
+            SecondsUntil(now, ticket.ExpiresUtc!.Value)); // 簽發時一定有到期時間
     }
 
     private static int SecondsUntil(DateTimeOffset now, DateTimeOffset deadline) => Math.Max(0, (int)Math.Ceiling((deadline - now).TotalSeconds));

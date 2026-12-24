@@ -23,6 +23,9 @@ public sealed class OrganizationDirectory(AppDbContext db, IActiveUsers activeUs
     public async Task<IReadOnlyList<UnitMembership>> MembershipsAsync(Guid userId, CancellationToken ct)
         => Memberships(await ActiveUnitsAsync(ct), await MemberRowsAsync(userId, ct));
 
+    /// <summary>使用者的主要單位；沒有勾主要所屬時取任一個有效所屬，沒有有效所屬時為 null。畫面拿它當單位條件的預設值。</summary>
+    public async Task<Guid?> PrimaryUnitAsync(Guid userId, CancellationToken ct) => Primary(await MembershipsAsync(userId, ct))?.UnitId;
+
     /// <summary>指定單位與其所有下層中的有效單位（依單位篩選用）；無效或不存在的單位不出現在結果。</summary>
     public async Task<IReadOnlySet<Guid>> SubtreeAsync(IReadOnlyCollection<Guid> unitIds, CancellationToken ct)
     {
@@ -54,14 +57,14 @@ public sealed class OrganizationDirectory(AppDbContext db, IActiveUsers activeUs
     }
 
     /// <summary>
-    /// 使用者往上的主管，由近到遠一層一組（簽核「申請人的主管」用）。起點是主要所屬（沒有時取任一個有效所屬），
+    /// 使用者往上的主管，由近到遠一層一組（簽核「申請人的主管」用）。起點是主要單位（<see cref="PrimaryUnitAsync"/>），
     /// 每一層是 <see cref="HeadUnits.ManagingUnits"/> 的一個單位裡生效的主管、不含使用者自己；沒有主管的單位不成一層，
     /// 所以第一組就是實際的直屬主管。沒有有效所屬時回空清單。
     /// </summary>
     public async Task<IReadOnlyList<IReadOnlySet<Guid>>> ManagerChainAsync(Guid userId, CancellationToken ct)
     {
         var (active, led) = await ActiveUnitsAsync(ct);
-        var start = Memberships((active, led), await MemberRowsAsync(userId, ct)).OrderByDescending(x => x.IsPrimary).FirstOrDefault();
+        var start = Primary(Memberships((active, led), await MemberRowsAsync(userId, ct)));
         if (start is null) return [];
         var units = HeadUnits.ManagingUnits(active, led, start.UnitId);
         var managers = (await ActiveMembers().Where(x => x.IsManager && x.UserId != userId && units.Contains(x.UnitId))
@@ -99,6 +102,8 @@ public sealed class OrganizationDirectory(AppDbContext db, IActiveUsers activeUs
     /// <summary>只留有效單位；被首長單位帶領的上層，成員的主管勾選不生效。</summary>
     private static List<UnitMembership> Memberships((Dictionary<Guid, Unit> Active, HashSet<Guid> Led) units, IEnumerable<UnitMember> rows)
         => [.. rows.Where(x => units.Active.ContainsKey(x.UnitId)).OrderBy(x => x.UnitId).Select(x => new UnitMembership(x.UnitId, x.IsPrimary, x.IsManager && !units.Led.Contains(x.UnitId)))];
+
+    private static UnitMembership? Primary(IReadOnlyList<UnitMembership> memberships) => memberships.OrderByDescending(x => x.IsPrimary).FirstOrDefault();
 
     private static ILookup<Guid, Unit> Children(Dictionary<Guid, Unit> active) => active.Values.Where(x => x.ParentId is not null).ToLookup(x => x.ParentId!.Value);
 

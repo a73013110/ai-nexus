@@ -215,9 +215,9 @@ export class SessionLockScreen {
       this.submitPhase.set('success');
       this.lock.finish(session);
     } catch (error) {
-      // 超過硬上限：cookie 已失效，只能重新登入。
+      // 平常到期就會先換成登入頁（`SessionLock`）；走到這裡是送出的當下才失效。
       if (error instanceof ApiError && error.status === 401) {
-        window.location.assign('/login');
+        this.auth.expired();
         return;
       }
       this.error.set(safeMessage(error));

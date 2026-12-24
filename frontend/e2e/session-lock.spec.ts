@@ -163,3 +163,29 @@ test("a page reloaded while locked waits behind the lock and loads after the pas
     page.getByRole("textbox", { name: "傳送訊息", exact: true }),
   ).toBeVisible();
 });
+
+test("an expired lock becomes the login page before the password is typed", async ({
+  page,
+}) => {
+  const fixture = new ApiFixture();
+  fixture.ldap = true;
+  fixture.authenticated = true;
+  fixture.locked = true;
+  fixture.lockAfterSeconds = 1;
+  fixture.expireAfterSeconds = 4;
+  await fixture.attach(page);
+  await page.goto("/work/files");
+  const lock = page.getByRole("dialog", { name: "工作區已鎖定" });
+  await expect(lock).toBeVisible();
+
+  fixture.authenticated = false;
+  fixture.locked = false;
+  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fwork%2Ffiles/);
+  await expect(lock).toBeHidden();
+
+  // 只輸入一次密碼就回到原本的頁面。
+  await page.getByLabel("AD 帳號", { exact: true }).fill("fixture");
+  await page.getByLabel("AD 密碼", { exact: true }).fill("fixture-password");
+  await page.getByRole("button", { name: "登入工作區", exact: true }).click();
+  await expect(page).toHaveURL(/\/work\/files/);
+});

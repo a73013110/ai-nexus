@@ -64,6 +64,7 @@ public sealed class SessionLockTests
         var locked = (await response.Content.ReadFromJsonAsync<AuthSessionDto>())!.Lifetime!;
         Assert.Equal(SessionTicket.Manual, locked.LockedBy);
         Assert.Equal(TimeSpan.FromHours(8).Subtract(TimeSpan.FromMinutes(10)).TotalSeconds, locked.SecondsUntilReauthentication);
+        Assert.Equal(TimeSpan.FromHours(12).Subtract(TimeSpan.FromMinutes(10)).TotalSeconds, locked.SecondsUntilExpiry);
         await AssertLockedAsync(client);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/v1/auth/activity", null)).StatusCode);
 
@@ -149,12 +150,12 @@ public sealed class SessionLockTests
     {
         var (factory, clock, client) = await SignedInAsync();
         await using var _ = factory; using var __ = client;
-        clock.Advance(TimeSpan.FromHours(20));
+        clock.Advance(TimeSpan.FromHours(10));
         (await client.PostAsJsonAsync("/api/v1/auth/unlock", new UnlockSessionRequest("fixture-password"))).EnsureSuccessStatusCode();
-        // 解鎖重新起算：距登入已超過 24 小時仍有效。
+        // 解鎖重新起算：距登入已超過 12 小時仍有效。
         clock.Advance(TimeSpan.FromHours(5));
         Assert.True((await SessionAsync(client)).Authenticated);
-        clock.Advance(TimeSpan.FromHours(19).Add(TimeSpan.FromSeconds(1)));
+        clock.Advance(TimeSpan.FromHours(7).Add(TimeSpan.FromSeconds(1)));
         Assert.False((await SessionAsync(client)).Authenticated);
         Assert.DoesNotContain("session_locked", await (await client.GetAsync("/api/v1/me")).Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }

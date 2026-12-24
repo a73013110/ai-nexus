@@ -14,8 +14,8 @@ public sealed class SessionLifetimeOptions : IValidatableObject
     /// <summary>距上次輸入密碼多久後鎖定，不論期間有沒有操作。</summary>
     [Range(1, 24)] public int ReauthenticationHours { get; set; } = 8;
 
-    /// <summary>距上次輸入密碼多久後 cookie 失效，必須重新登入。</summary>
-    [Range(1, 168)] public int HardLimitHours { get; set; } = 24;
+    /// <summary>距上次輸入密碼多久後 cookie 失效，必須重新登入。比一個工作天長、比隔天上班短：白天只會鎖定，隔天通常重新登入。</summary>
+    [Range(1, 168)] public int HardLimitHours { get; set; } = 12;
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

@@ -116,6 +116,7 @@ function setup(
   features = ['attendance.records'],
   people = self,
   scopes = ['own'],
+  primaryUnitId: string | null = null,
 ) {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: false,
@@ -127,7 +128,7 @@ function setup(
   const session = {
     auth: { generation },
     load: vi.fn(async () => true),
-    me: signal({ id: 'u1' }),
+    me: signal({ id: 'u1', displayName: '王小明', primaryUnitId }),
     has: (feature: string) => features.includes(feature),
     seesOthers: () => scopes.some((scope) => scope !== 'own'),
     featureName: (id: string) => (id === 'attendance.records' ? '出勤紀錄' : id),
@@ -238,6 +239,52 @@ describe('AttendanceRecordsPage', () => {
     expect(root.querySelector('.records-person, .records-unit')).toBeNull();
     expect(api.people).not.toHaveBeenCalled();
     expect(organization.units).not.toHaveBeenCalled();
+  });
+
+  it('starts with the signed-in person and their primary unit', async () => {
+    const { fixture, api } = setup(
+      async () => records(),
+      ['attendance.records', 'organization'],
+      company,
+      ['all'],
+      'unit-1',
+    );
+    await fixture.whenStable();
+    const page = fixture.componentInstance;
+    expect(api.records).toHaveBeenCalledOnce();
+    expect(api.records.mock.calls[0][0]).toMatchObject({ userId: 'u1', unitId: 'unit-1' });
+    expect(api.people).toHaveBeenCalledWith('unit-1', expect.anything());
+    expect(page.query.chips()).toEqual([]);
+    expect(page.suggestions()[0]).toContain('我');
+    // 換單位改看那個單位的所有人；重設回到自己。
+    page.query.set('unitId', 'unit-2');
+    page.query.apply();
+    await fixture.whenStable();
+    expect(api.records.mock.calls.at(-1)![0]).toMatchObject({
+      userId: undefined,
+      unitId: 'unit-2',
+    });
+    expect(page.suggestions()[0]).toContain('哪些人');
+    page.query.reset();
+    expect(page.draft()).toMatchObject({ person: 'u1', unitId: 'unit-1' });
+  });
+
+  it('starts with only the person when the units are not readable', async () => {
+    const { fixture, api } = setup(
+      async () => records(),
+      ['attendance.records'],
+      company.filter((person) => person.userId !== 'u1'),
+      ['own', 'managed-tree'],
+      'unit-1',
+    );
+    await fixture.whenStable();
+    expect(api.records.mock.calls[0][0]).toMatchObject({ userId: 'u1', unitId: undefined });
+    // 本人沒持過卡、不在名單上：選單仍寫出選的是誰，不顯示成「所有人」。
+    expect(fixture.componentInstance.personOptions()[1]).toEqual({
+      value: 'u1',
+      label: '王小明',
+      tags: [{ label: '不在名單' }],
+    });
   });
 
   it('keeps the person list when only unrelated query fields change', async () => {

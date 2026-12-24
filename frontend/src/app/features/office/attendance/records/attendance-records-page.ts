@@ -47,6 +47,7 @@ import {
   RECORD_COVERAGES,
   RECORD_RANGES,
   cardKey,
+  personLabel,
   recordFilters,
   recordsQueryOptions,
   type RecordsCoverage,
@@ -62,7 +63,7 @@ const DEFAULT_PAGE_SIZE = 20;
  * （`RecordsPersonGroup`），讀完不會卡住。公文系統連不上時頁首標示，判定改為無法判定而不是異常。
  * 人員選單另外讀（範圍內持過卡的人，含還沒綁帳號的姓名持有人），不靠目前這一頁的名單；單位放在人員前面，選了單位後人員選單只列那個單位的人。
  * 沒有刷卡的放假日預設不列（只有表單的也一樣，勾「含放假日」才列），放假日附假日設定的備註。
- * 單位與人員選單只給資料範圍看得到別人的人；單位清單另外要組織管理權限。
+ * 單位與人員選單只給資料範圍看得到別人的人，預設帶入登入者的主要單位與本人；單位清單另外要組織管理權限，沒有時只帶入本人。
  * 判定規則放在頁首的說明面板，文字與時間由後端（`AttendanceRules`，依目前設定）提供。
  * 每人一段：最左的人員欄跨過那個人的每一天、捲動時黏住，段落交替底色，看任何一列都知道是誰；
  * 遲到的上班、早退的下班直接在時間上標色（舊系統的紅字），遲到、早退欄照樣列出時數。手機卡片改用段首的姓名列。
@@ -115,6 +116,7 @@ export class AttendanceRecordsPage {
   readonly seesOthers = computed(() => this.session.seesOthers('attendance.records'));
   /** 單位清單另外只有組織管理權限讀得到；沒有時不提供單位選單（連結帶入的單位照樣查詢）。 */
   readonly showUnits = computed(() => this.seesOthers() && this.session.has('organization'));
+  private readonly me = computed(() => this.session.me()?.id ?? '');
   private readonly unitsRead = apiResource({
     feature: 'organization',
     params: () => (this.showUnits() ? true : undefined),
@@ -140,9 +142,8 @@ export class AttendanceRecordsPage {
   });
   readonly peopleLoading = this.peopleRead.refreshing;
   /** 使用者以 ID、沒有帳號的資料以卡號（`card:卡號`）為值；說明寫帳號或卡號（搜尋找得到），狀態以標籤列出。 */
-  readonly personOptions: Signal<SelectOption[]> = computed(() => [
-    { value: '', label: this.query.draft().unitId ? '單位內所有人' : '所有人' },
-    ...(this.peopleRead.value() ?? []).map((person) => ({
+  private readonly rosterOptions: Signal<SelectOption[]> = computed(() =>
+    (this.peopleRead.value() ?? []).map((person) => ({
       value: person.userId ?? cardKey(person.cardNumber!),
       label: person.displayName,
       description: person.userId ? (person.account ?? undefined) : `卡號 ${person.cardNumber}`,
@@ -152,22 +153,46 @@ export class AttendanceRecordsPage {
         person.hidden && '已隱藏',
       ),
     })),
-  ]);
+  );
+  /** 選定的人不在名單上（登入者沒持過卡、連結指定的人在別的單位）時補一項，選單才不會顯示成「所有人」。 */
+  readonly personOptions: Signal<SelectOption[]> = computed(() => {
+    const { person, unitId } = this.query.draft();
+    const roster = this.rosterOptions();
+    const missing =
+      person && !this.peopleLoading() && !roster.some((option) => option.value === person);
+    return [
+      { value: '', label: unitId ? '單位內所有人' : '所有人' },
+      ...(missing
+        ? [
+            {
+              value: person,
+              label: personLabel(person, this.personName(person)),
+              tags: optionTags('不在名單'),
+            },
+          ]
+        : []),
+      ...roster,
+    ];
+  });
   /** 讀過的人員名稱：已套用的人不在目前單位的選單裡時（草稿換了單位、還沒查詢），chip 仍寫得出名字。 */
   private readonly personNames = linkedSignal<SelectOption[], ReadonlyMap<string, string>>({
-    source: this.personOptions,
+    source: this.rosterOptions,
     computation: (options, previous) =>
       new Map([
         ...(previous?.value ?? []),
-        ...options
-          .filter((option) => option.value)
-          .map((option) => [option.value, option.label] as const),
+        ...options.map((option) => [option.value, option.label] as const),
       ]),
   });
   readonly query = queryState(
     recordsQueryOptions({
-      person: (value) => this.personNames().get(value),
-      unit: (id) => this.unitsRead.value()?.find((unit) => unit.id === id)?.name,
+      person: {
+        initial: () => (this.seesOthers() ? this.me() : ''),
+        name: (person) => this.personName(person),
+      },
+      unit: {
+        initial: () => (this.showUnits() ? (this.session.me()?.primaryUnitId ?? '') : ''),
+        name: (id) => this.unitsRead.value()?.find((unit) => unit.id === id)?.name,
+      },
     }),
   );
   readonly draft = this.query.draft;
@@ -223,7 +248,7 @@ export class AttendanceRecordsPage {
   readonly rulesError = this.rulesRead.error;
   readonly exporting = action({ message: attendanceProblem });
   readonly suggestions = computed(() =>
-    this.seesOthers()
+    this.seesOthers() && this.query.applied().person !== this.me()
       ? ['哪些人還有沒補足的日子？', '流程中的單停在誰那裡？', '誰遲到或早退的天數最多？']
       : ['我有哪些日子還沒補單？', '我的假單流程停在誰那裡？', '彈性上班怎麼算？'],
   );
@@ -247,6 +272,13 @@ export class AttendanceRecordsPage {
         if (typeof filters !== 'string') this.filters.set(filters);
       });
     });
+  }
+
+  private personName(person: string) {
+    return (
+      this.personNames().get(person) ??
+      (person === this.me() ? this.session.me()?.displayName : undefined)
+    );
   }
 
   /** 摘要磚塊與查詢列前方的切換共用：切換即套用，回到第一頁。 */

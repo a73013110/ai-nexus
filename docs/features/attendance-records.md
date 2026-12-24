@@ -10,7 +10,8 @@
 - 放假日：沒有刷卡的放假日預設不回傳（只有表單的也是）；`includeDaysOff=true` 才列出。行事曆備註（假日名稱）在 `calendarRemark`。
 - `coverage=Unexplained|Pending`：只列[補足狀態](attendance.md#表單補足)是這個的日子，沒有這種日子的人不列；要先判定整份名單再分頁，`total` 是篩選後的人數。
 - 查詢次數固定：持有期間、刷卡（資料庫依日彙總最早、最晚）、GD 行事曆、GD 假單各一次，只查這一頁的人（有 `coverage` 時查全部），不逐人逐日查。
-- 人員選單：`GET /api/v1/attendance-records/people` 列出範圍內持有過卡的人（含卡已隱藏與已不持卡的人，各有旗標），不分區間，畫面以它填人員下拉。`unitId` 與名單的單位篩選同一套；畫面的單位放在人員前面，選了單位就依它重讀選單，換單位時清掉已選的人。
+- 人員選單：`GET /api/v1/attendance-records/people` 列出範圍內持有過卡的人（含卡已隱藏與已不持卡的人，各有旗標），不分區間，畫面以它填人員下拉。`unitId` 與名單的單位篩選同一套，選單依選的單位重讀。
+- 畫面預設帶入登入者的主要單位與本人，匯出與助理也跟著；沒有組織管理權限時只帶入本人，只看得到自己的人沒有這兩個選單。連結只指定其中一個時，另一個不限。
 
 ## 資料範圍
 
@@ -37,7 +38,6 @@
 
 - `GET /api/v1/attendance-rules`（授權同 `attendance.records`；全公司一套、不含個人資料，不套資料範圍）回傳每種日型的上下班時間與逐條規則。時間取自 `Attendance:Workday` 的目前設定，畫面不寫死。
 - 條文只寫在 [AttendanceRules](../../backend/src/AiNexus.Features/Office/Attendance/Records/AttendanceRules.cs)，舉例的應下班由 `AttendanceEvaluator` 算出；改判定時一併改條文（`AttendanceRulesTests`）。
-- 涵蓋：最早／最晚刷卡為上下班、出勤日依刷卡日期（過午夜算隔天）、彈性上班、遲到從彈性終點起算並改為表定下班、遲到早退到秒或整分、只有一筆刷卡、表單補足與午休、日型來自公文系統行事曆、無法判定的情況、只列持卡日。
 
 ## 匯出 Excel
 
