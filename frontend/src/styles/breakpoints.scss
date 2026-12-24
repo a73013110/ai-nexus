@@ -14,7 +14,7 @@ $tiers: (
   // Side-by-side panes collapse; the detail drawer turns modal.
   tablet: 1100px,
   // Dense multi-column grids drop a column.
-  wide: 1200px
+  wide: 1200px,
 );
 
 @function -width($tier) {

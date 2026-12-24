@@ -121,8 +121,7 @@ import { DesignSearch } from './design-search';
           [pending]="pending() === 'save'"
           (click)="pend('save', '示範已儲存')"
         >
-          {{ pending() === 'save' ? '儲存中…' : '儲存示範' }}</button
-        ><button
+          {{ pending() === 'save' ? '儲存中…' : '儲存示範' }}</button><button
           nxPending
           type="button"
           class="quiet-button"

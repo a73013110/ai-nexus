@@ -79,8 +79,9 @@
         @for (row of current(); track row.key) {
           <tr nxTableRow (rowActivate)="adjust(row)">
             <th scope="row">
-              <strong class="ui-truncate" [title]="row.name">{{ row.name }}</strong
-              ><small>{{ provider(row.provider) }}</small>
+              <strong class="ui-truncate" [title]="row.name">{{ row.name }}</strong><small>{{
+                provider(row.provider)
+              }}</small>
             </th>
             @if (row.current; as price) {
               <td data-label="費用類型">{{ kind(price.kind) }}</td>
@@ -202,8 +203,8 @@
               <time [attr.datetime]="price.effectiveAt">{{ date(price.effectiveAt) }}</time>
             </td>
             <th scope="row" nxTableColumn="model">
-              <strong class="ui-truncate" [title]="version.name">{{ version.name }}</strong
-              ><small class="ui-truncate"
+              <strong class="ui-truncate" [title]="version.name">{{ version.name }}</strong><small
+                class="ui-truncate"
                 >{{ provider(price.provider) }} · {{ price.currency }} ·
                 {{ kind(price.kind) }}</small
               >

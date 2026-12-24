@@ -81,8 +81,11 @@ interface TreeSelectRow {
     >
       <span class="tree-select-value">
         @if (summary().path) {
-          <span class="tree-select-path">{{ summary().path }}</span
-          ><span class="tree-select-sep" aria-hidden="true">›</span>
+          <span class="tree-select-path">{{ summary().path }}</span><span
+            class="tree-select-sep"
+            aria-hidden="true"
+            >›</span
+          >
         }
         <span class="tree-select-name">{{ summary().name }}</span>
         @if (summary().tags.length) {

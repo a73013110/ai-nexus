@@ -61,8 +61,9 @@ import { promptLibraryTour } from './prompt-library-tour';
         @for (prompt of prompts(); track prompt.id) {
           <div class="template-row" [class.is-editing]="editingId() === prompt.id">
             <button type="button" class="template-use" (click)="choose(prompt)">
-              <strong>{{ prompt.title }}</strong
-              ><small>{{ prompt.content.slice(0, 64) }}</small></button
+              <strong>{{ prompt.title }}</strong><small>{{
+                prompt.content.slice(0, 64)
+              }}</small></button
             ><button
               type="button"
               class="icon-button template-edit"

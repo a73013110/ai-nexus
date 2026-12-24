@@ -40,8 +40,9 @@ import { BillingApi, chargeKind, money } from './billing-api';
           }
           @for (model of spend.models; track model.label + model.currency + model.kind) {
             <div class="spend-breakdown">
-              <span>{{ model.label }}</span
-              ><span>{{ model.requests }} 次 · {{ money(model.amount, model.currency) }}</span>
+              <span>{{ model.label }}</span><span
+                >{{ model.requests }} 次 · {{ money(model.amount, model.currency) }}</span
+              >
             </div>
           }
           @if (spend.pendingCalls) {

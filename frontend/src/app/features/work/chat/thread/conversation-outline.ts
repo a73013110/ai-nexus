@@ -85,8 +85,7 @@ const reach = 10_000_000;
               [class.is-current]="active() === i"
               (click)="jumpAndClose(i)"
             >
-              <span>{{ i + 1 }}</span
-              ><strong>{{ turn.prompt }}</strong>
+              <span>{{ i + 1 }}</span><strong>{{ turn.prompt }}</strong>
             </button>
           }
         </div>

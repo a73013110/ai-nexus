@@ -57,8 +57,7 @@ export interface TrendPoint {
         }
       </div>
       <div class="trend-axis">
-        <span>{{ points()[0].label }}</span
-        ><span>{{ points()[points().length - 1].label }}</span>
+        <span>{{ points()[0].label }}</span><span>{{ points()[points().length - 1].label }}</span>
       </div>
       <label class="sr-only" [for]="id + '-range'"
         >{{ granularity() === 'daily' ? '逐日' : '逐點' }}檢視{{ label() }}</label

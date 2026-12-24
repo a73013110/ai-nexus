@@ -42,8 +42,9 @@
               aria-haspopup="dialog"
               (click)="selected.emit(s)"
             >
-              <strong>{{ s.displayName }}</strong
-              ><small>{{ s.account }}{{ s.testingIdentity ? ' · 測試身分' : '' }}</small>
+              <strong>{{ s.displayName }}</strong><small
+                >{{ s.account }}{{ s.testingIdentity ? ' · 測試身分' : '' }}</small
+              >
             </button>
           </td>
           <td data-label="裝置">
@@ -63,8 +64,9 @@
             }
           </td>
           <td data-stack="hide">
-            <span>{{ s.lastAction || '等待操作' }}</span
-            ><small>{{ s.lastActionAt ? time(s.lastActionAt) : '—' }}</small>
+            <span>{{ s.lastAction || '等待操作' }}</span><small>{{
+              s.lastActionAt ? time(s.lastActionAt) : '—'
+            }}</small>
           </td>
         </tr>
       }

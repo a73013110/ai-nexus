@@ -67,8 +67,7 @@
         }
         @if (spec().credentials; as copy) {
           <form (submit)="submit($event)">
-            <label for="login-account">{{ spec().label }}</label
-            ><input
+            <label for="login-account">{{ spec().label }}</label><input
               #account
               id="login-account"
               autocomplete="username"

@@ -5,8 +5,10 @@
         @if (last) {
           <span aria-current="location">{{ crumb.name }}</span>
         } @else {
-          <button type="button" (click)="store.choose(crumb.dn)">{{ crumb.name }}</button
-          ><span aria-hidden="true">/</span>
+          <button type="button" (click)="store.choose(crumb.dn)">{{ crumb.name }}</button><span
+            aria-hidden="true"
+            >/</span
+          >
         }
       }
     </nav>

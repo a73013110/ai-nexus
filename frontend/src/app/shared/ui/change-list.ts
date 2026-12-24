@@ -20,8 +20,8 @@ export interface FieldChange {
         <dt>{{ change.label }}</dt>
         <dd>
           @if (change.before !== null) {
-            <del>{{ change.before || empty }}</del
-            ><span class="ui-change-arrow" aria-hidden="true">→</span
+            <del>{{ change.before || empty }}</del><span class="ui-change-arrow" aria-hidden="true"
+              >→</span
             ><span class="sr-only">改為</span>
           }
           <ins>{{ change.after || empty }}</ins>

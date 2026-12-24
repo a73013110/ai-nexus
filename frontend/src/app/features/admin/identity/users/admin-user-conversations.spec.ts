@@ -59,6 +59,7 @@ function setup(narrow: boolean) {
 describe('AdminUserConversations', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -76,6 +77,8 @@ describe('AdminUserConversations', () => {
 
   it('marks the chosen conversation and switches the narrow layout to reading', async () => {
     const { fixture, reader, root } = setup(true);
+    // jsdom 的視窗固定寬 1024px，返回鈕被寬螢幕樣式隱藏而留不住焦點，所以改看 focus() 呼叫在誰身上。
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     root.querySelector<HTMLButtonElement>('.conversation-item[data-conversation="b"]')!.click();
     await fixture.whenStable();
     expect(reader.read).toHaveBeenCalledWith('b');
@@ -83,7 +86,7 @@ describe('AdminUserConversations', () => {
     expect(
       root.querySelector('.conversation-item[data-conversation="b"]')?.getAttribute('aria-current'),
     ).toBe('true');
-    expect(document.activeElement).toBe(root.querySelector('.reading-back'));
+    expect(focus.mock.contexts.at(-1)).toBe(root.querySelector('.reading-back'));
   });
 
   it('returns from the reading to the same row', async () => {

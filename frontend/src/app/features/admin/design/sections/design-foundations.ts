@@ -44,8 +44,7 @@ import { DesignSection } from './design-section';
         @for (step of type; track step.token) {
           <div>
             <dt>
-              <code>{{ step.token }}</code
-              ><small>{{ step.use }}</small>
+              <code>{{ step.token }}</code><small>{{ step.use }}</small>
             </dt>
             <dd [class]="step.className" [style.font-size]="'var(' + step.token + ')'">
               {{ step.sample }}

@@ -63,8 +63,7 @@ import { DashboardStore } from '../dashboard-store';
               (rowActivate)="store.viewOwner(user.ownerId)"
             >
               <th scope="row">
-                <strong>{{ user.displayName }}</strong
-                ><small>{{ user.account }}</small>
+                <strong>{{ user.displayName }}</strong><small>{{ user.account }}</small>
               </th>
               <td class="ui-table-numeric">{{ formatNumber(user.requests) }}</td>
               <td class="ui-table-numeric">{{ money(user.amount, user.currency) }}</td>

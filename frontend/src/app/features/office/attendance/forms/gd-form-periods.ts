@@ -66,8 +66,7 @@ import { focusSegment, periodDays, periodMonths, periodRules } from './gd-form-p
           [attr.data-morning]="focused.morning ? '' : null"
           [attr.data-afternoon]="focused.afternoon ? '' : null"
           aria-hidden="true"
-          >{{ focused.day }}</span
-        ><span
+          >{{ focused.day }}</span><span
           >從出勤紀錄點開的這天：<strong>{{ focused.label }}</strong
           >，{{ focused.position }}</span
         >

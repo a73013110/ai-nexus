@@ -54,8 +54,7 @@ import { RepositoryStore, shortSha } from '../repository-store';
             <span>{{ date(change.head.at) }}</span>
           }
           @if (change.base; as from) {
-            <code class="sha">{{ short(from.sha) }}</code
-            ><nx-icon name="chevron" class="to" />
+            <code class="sha">{{ short(from.sha) }}</code><nx-icon name="chevron" class="to" />
           }
           <button
             type="button"

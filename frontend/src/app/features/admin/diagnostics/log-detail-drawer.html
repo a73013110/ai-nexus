@@ -212,8 +212,10 @@
         @for (entry of related(); track entry.logId) {
           <li [class.is-selected]="entry.logId === current()?.logId">
             <div>
-              <time [attr.datetime]="entry.at">{{ date(entry.at) }}</time
-              ><nx-status-badge [tone]="tone(entry.level)">{{ entry.level }}</nx-status-badge>
+              <time [attr.datetime]="entry.at">{{ date(entry.at) }}</time><nx-status-badge
+                [tone]="tone(entry.level)"
+                >{{ entry.level }}</nx-status-badge
+              >
             </div>
             <strong>{{ entry.eventName }}</strong>
             <p>{{ entry.message }}</p>

@@ -32,8 +32,7 @@
           </span>
           <h2 id="lock-title">工作區已鎖定</h2>
           <p class="lock-who">
-            <b>{{ name() }}</b
-            ><span>{{ auth.session()?.account }}</span>
+            <b>{{ name() }}</b><span>{{ auth.session()?.account }}</span>
           </p>
         </header>
         <form novalidate (submit)="submit($event)">

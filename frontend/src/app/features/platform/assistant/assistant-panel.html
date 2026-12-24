@@ -151,8 +151,7 @@
                             >{{ fact.kind === 'Check' ? '檢查' : '規則' }}</nx-status-badge
                           >
                         }
-                        <span class="assistant-fact-label">{{ fact.label }}</span
-                        >{{ fact.text }}
+                        <span class="assistant-fact-label">{{ fact.label }}</span>{{ fact.text }}
                         @if (fact.url) {
                           <a class="assistant-fact-link" [routerLink]="router.parseUrl(fact.url)"
                             >前往{{ fact.page }}<nx-icon name="chevron"

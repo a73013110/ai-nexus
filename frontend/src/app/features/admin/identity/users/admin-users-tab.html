@@ -144,8 +144,9 @@
           </td>
           <td nxTableColumn="email">
             @if (user.email) {
-              <span class="ui-truncate" [title]="user.email">{{ user.email }}</span
-              ><small>{{ emailState(user) }}</small>
+              <span class="ui-truncate" [title]="user.email">{{ user.email }}</span><small>{{
+                emailState(user)
+              }}</small>
             } @else {
               <span>—</span>
             }

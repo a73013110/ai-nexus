@@ -41,8 +41,7 @@
       @for (e of endpoints(); track e.method + e.route) {
         <li class="endpoint-row">
           <div>
-            <span class="method-tag">{{ e.method }}</span
-            ><code>{{ e.route }}</code
+            <span class="method-tag">{{ e.method }}</span><code>{{ e.route }}</code
             ><small>{{ featureName(e.feature) }} · 平均 {{ latency(e.metrics.averageMs) }}</small>
           </div>
           <strong>{{ number(e.metrics.requests) }}<small>次</small></strong>

@@ -188,7 +188,8 @@ describe('SessionLockPet', () => {
     const { figure, render } = await setup({ reduced: false, origin: { x: 760, y: 90 } });
     play(0.05);
     expect(figure.style.transform).toContain('translate(732px');
-    expect(figure.style.transform).toMatch(/scale\(0\.[5-7]\d*, 0\.[5-7]\d*\)/);
+    // 兩軸相等時 jsdom 會簡寫成 scale(x)，所以第二個值可有可無。
+    expect(figure.style.transform).toMatch(/scale\(0\.[5-7]\d*(, 0\.[5-7]\d*)?\)/);
     play(1.5);
     expect(render().mood).toBe('idle');
     expect(figure.style.transform).toMatch(/^translate\(732px, 140px\) rotate\(0deg\)/);

@@ -107,8 +107,7 @@ const metricOf = (value: string) => METRICS.find((metric) => metric.value === va
                       {{ number(row.output) }}
                     </td>
                     <td class="ui-table-numeric" data-label="合計">
-                      <strong>{{ number(row.input + row.output) }}</strong
-                      ><meter
+                      <strong>{{ number(row.input + row.output) }}</strong><meter
                         min="0"
                         [max]="allTokens() || 1"
                         [value]="row.input + row.output"

@@ -71,8 +71,7 @@ export function shareLink(id: string, base = document.baseURI) {
           <h3>分享已建立</h3>
           <p>指定帳號登入後，即可從「分享」找到內容。<br />後續修改不會自動公開。</p>
           <button class="primary-button" (click)="copy.copy(link(share.id))">
-            {{ copy.copied() ? '已複製連結' : '複製分享連結' }}</button
-          ><a
+            {{ copy.copied() ? '已複製連結' : '複製分享連結' }}</button><a
             [routerLink]="[routeOf('sharing'), share.id]"
             (click)="dialog.close()"
             class="secondary-button"
@@ -110,8 +109,9 @@ export function shareLink(id: string, base = document.baseURI) {
                       [disabled]="creating.pending()"
                       (click)="remove(user.id)"
                     >
-                      <span class="avatar" aria-hidden="true">{{ initial(user.displayName) }}</span
-                      >{{ user.displayName }}<nx-icon name="close" />
+                      <span class="avatar" aria-hidden="true">{{
+                        initial(user.displayName)
+                      }}</span>{{ user.displayName }}<nx-icon name="close" />
                     </button>
                   }
                 </div>

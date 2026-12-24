@@ -74,8 +74,7 @@ import { fillDays, sectionLink, tone, TONE_COLORS, workspaceLink } from '../dash
               >
             } @else {
               <p>
-                <span>{{ item.title }}</span
-                ><time>{{ item.when }}</time>
+                <span>{{ item.title }}</span><time>{{ item.when }}</time>
               </p>
             }
           </li>

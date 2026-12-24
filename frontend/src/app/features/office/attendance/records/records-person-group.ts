@@ -180,8 +180,7 @@ export type RecordsGroup = ReturnType<typeof presentGroup>;
                   <ul class="records-gaps" aria-label="缺口時段">
                     @for (gap of coverage.gaps; track gap.kind) {
                       <li>
-                        <span>{{ gap.kind }}</span
-                        ><time>{{ gap.time }}</time>
+                        <span>{{ gap.kind }}</span><time>{{ gap.time }}</time>
                       </li>
                     }
                   </ul>

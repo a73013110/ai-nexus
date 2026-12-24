@@ -50,8 +50,9 @@
       @for (profile of profiles(); track profile.id) {
         <tr class="retrieval-profile">
           <th scope="row">
-            <strong class="ui-truncate" [title]="profile.model">{{ profile.model }}</strong
-            ><small class="ui-truncate" [title]="profile.key"
+            <strong class="ui-truncate" [title]="profile.model">{{ profile.model }}</strong><small
+              class="ui-truncate"
+              [title]="profile.key"
               >{{ profile.provider }} · {{ profile.dimensions }} 維</small
             >
           </th>

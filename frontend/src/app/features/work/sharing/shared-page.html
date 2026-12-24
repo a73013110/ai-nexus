@@ -51,8 +51,9 @@
           @if (state(item); as badge) {
             <nx-status-badge card-badge [tone]="badge.tone">{{ badge.label }}</nx-status-badge>
           }
-          <span>{{ item.kind === 'artifact' ? '成果文件' : '對話' }}</span
-          ><span>{{ when(item.createdAt) }}分享</span></a
+          <span>{{ item.kind === 'artifact' ? '成果文件' : '對話' }}</span><span
+            >{{ when(item.createdAt) }}分享</span
+          ></a
         >
       }
       <nx-empty-state gallery-empty>

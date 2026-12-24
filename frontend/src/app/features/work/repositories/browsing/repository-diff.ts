@@ -75,8 +75,9 @@ const statusNames = { added: '新增', deleted: '刪除', renamed: '更名', mod
                 </div>
                 @for (line of hunk.lines; track $index) {
                   <div class="line" role="row" [attr.data-kind]="line.kind">
-                    <span class="n" role="cell">{{ line.old }}</span
-                    ><span class="n" role="cell">{{ line.new }}</span
+                    <span class="n" role="cell">{{ line.old }}</span><span class="n" role="cell">{{
+                      line.new
+                    }}</span
                     ><span class="t" role="cell">{{ line.text }}</span>
                   </div>
                 }

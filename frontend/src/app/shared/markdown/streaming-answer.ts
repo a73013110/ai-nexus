@@ -38,8 +38,7 @@ import { StreamingMarkdown, type StreamingBlock, type StreamingFence } from './s
       <div class="markdown stream-frontier">
         <div class="embed embed-code">
           <div class="embed-bar">
-            <span class="embed-label">{{ fence.language }}</span
-            ><span class="embed-actions"
+            <span class="embed-label">{{ fence.language }}</span><span class="embed-actions"
               ><button
                 type="button"
                 class="embed-copy"

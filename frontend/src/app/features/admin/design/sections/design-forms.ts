@@ -163,8 +163,9 @@ const UNITS: TreeSelectNode[] = [
                   [attr.aria-label]="'移除示範成員 ' + user.displayName"
                   (click)="removeMember(user.id)"
                 >
-                  <span class="avatar" aria-hidden="true">{{ initial(user.displayName) }}</span
-                  >{{ user.displayName }}<nx-icon name="close" />
+                  <span class="avatar" aria-hidden="true">{{ initial(user.displayName) }}</span>{{
+                    user.displayName
+                  }}<nx-icon name="close" />
                 </button>
               }
             </div>

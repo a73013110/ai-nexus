@@ -40,8 +40,11 @@ import {
           @let name = outcomeName(item, known());
           <tr>
             <td nxTableColumn="name">
-              <strong>{{ name.displayName }}</strong
-              ><small class="ui-truncate" [title]="name.account">{{ name.account }}</small>
+              <strong>{{ name.displayName }}</strong><small
+                class="ui-truncate"
+                [title]="name.account"
+                >{{ name.account }}</small
+              >
             </td>
             <td nxTableColumn="outcome">
               <div class="resource-badges">

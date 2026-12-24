@@ -392,8 +392,7 @@ interface Target {
                                 >
                                   <span class="avatar" aria-hidden="true">{{
                                     initial(user.displayName)
-                                  }}</span
-                                  >{{ user.displayName }}<nx-icon name="close" />
+                                  }}</span>{{ user.displayName }}<nx-icon name="close" />
                                 </button>
                               }
                             </div>

@@ -28,10 +28,11 @@ const CONTEXT = 3;
           </div>
         } @else {
           <div class="diff-row" role="row">
-            <span class="n" role="cell">{{ row.left?.old }}</span
-            ><span class="t" role="cell" [attr.data-kind]="row.left?.kind ?? 'none'">{{
-              row.left?.text
-            }}</span
+            <span class="n" role="cell">{{ row.left?.old }}</span><span
+              class="t"
+              role="cell"
+              [attr.data-kind]="row.left?.kind ?? 'none'"
+              >{{ row.left?.text }}</span
             ><span class="n" role="cell">{{ row.right?.new }}</span
             ><span class="t" role="cell" [attr.data-kind]="row.right?.kind ?? 'none'">{{
               row.right?.text

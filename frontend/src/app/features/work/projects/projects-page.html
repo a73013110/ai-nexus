@@ -134,8 +134,7 @@
                   "
                   (click)="start(item.id)"
                 >
-                  <strong>{{ item.title }}</strong
-                  ><span>{{ item.content }}</span
+                  <strong>{{ item.title }}</strong><span>{{ item.content }}</span
                   ><small
                     >{{ working.pendingFor('start:' + item.id) ? '開始中…' : '使用範本開始對話'
                     }}<nx-icon

@@ -46,8 +46,7 @@ const CONNECTION: Record<string, string> = {
       </div>
       <p class="hero-detail">{{ headline().detail }}</p>
       <p class="hero-meta">
-        <span>{{ data().instance }}</span
-        ><span>已運作 {{ uptime() }}</span
+        <span>{{ data().instance }}</span><span>已運作 {{ uptime() }}</span
         ><span>更新於 {{ time(data().at) }}</span
         ><span class="hero-connection" [class.is-live]="live()">{{ connection() }}</span>
       </p>
